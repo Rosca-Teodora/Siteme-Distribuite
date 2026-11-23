@@ -35,7 +35,7 @@ type Message struct {
 }
 
 type Node struct {
-	id          int
+	id          int // id-ul nodurilor trebuie sa inceapa de la 1 (id == t pt verificare lider)
 	x           int // starea curenta x_i(t)
 	s           int
 	n           int  // numarul de noduri din sistem
@@ -43,9 +43,9 @@ type Node struct {
 	inbox       chan Message
 }
 
-func (nod *Node) broadcastEveryone(send []chan Message, t int) { // pt prima runda si king
+func (nod *Node) broadcastEveryone(valoare int, send []chan Message, t int) { // pt prima runda si king
 	for _, ch := range send {
-		ch <- Message{SenderID: nod.id, Round: t, Value: nod.x}
+		ch <- Message{SenderID: nod.id, Round: t, Value: valoare}
 	}
 }
 
@@ -53,9 +53,9 @@ func (nod *Node) broadcastEveryone(send []chan Message, t int) { // pt prima run
 
 // }
 
-func (nod *Node) broadcastMalitiosState(send []chan Message, t int) {
+func (nod *Node) broadcastMalitiosState(valoare int, send []chan Message, t int) {
 	for _, ch := range send {
-		ch <- Message{SenderID: nod.id, Round: t, Value: (1 - nod.x)}
+		ch <- Message{SenderID: nod.id, Round: t, Value: (1 - valoare)}
 	}
 }
 
@@ -66,36 +66,72 @@ func (nod *Node) broadcastMalitiosTie(send []chan Message, t int) {
 	}
 }
 
-func (nod *Node) transformare(recv []chan Message, send []chan Message, s int, t int, wg *sync.WaitGroup) {
+func returnMaj(frecv map[int]int) int {
+	maj := 0
+	if frecv[1] > frecv[0] {
+		maj = 1
+	}
+	return maj
+}
+
+func (nod *Node) transformare(n int, recv []chan Message, send []chan Message, s int, t int, wg *sync.WaitGroup) int {
 	defer wg.Done()
 
+	var maj int
+	var mult int
+	frecv := make(map[int]int, 0)
+
 	for true {
-		if t == 0 {
-			frecv := make(map[int]int, 0)
-
-			if nod.isByzantine {
-				nod.broadcastEveryone(send, t)
-			} else {
-				nod.broadcastMalitiosState(send, t)
-			}
-
-			for _, ch := range recv {
-				mesaj := <-ch
-				_, ok := frecv[mesaj.Value]
-				if ok {
-					frecv[mesaj.Value] += 1
+		switch t {
+		case 0: // runda 1
+			{
+				if nod.isByzantine {
+					nod.broadcastEveryone(nod.x, send, t)
 				} else {
-					frecv[mesaj.Value] = 1
+					nod.broadcastMalitiosState(nod.x, send, t)
+				}
+
+				for _, ch := range recv {
+					mesaj := <-ch
+					_, ok := frecv[mesaj.Value]
+					if ok {
+						frecv[mesaj.Value] += 1
+					} else {
+						frecv[mesaj.Value] = 1
+					}
+				}
+
+				maj := returnMaj(frecv)
+				mult = frecv[maj]
+			}
+		default: // restul rundelor
+			{
+				if nod.id == t { // lider
+					if nod.isByzantine {
+						nod.broadcastMalitiosTie(send, t)
+					} else {
+						nod.broadcastEveryone(maj, send, t)
+					}
+				} else { // non-lider
+					ch := recv[t]
+					mesajLider := <-ch
+					frecv[mesajLider.Value]++
+
+					maj = returnMaj(frecv)
+					mult = frecv[maj]
+
+					if mult > n/2+s {
+						nod.x = maj
+					}
 				}
 			}
-
-			for key := range frecv {
-
-			}
-
-		} else {
-
 		}
+
+		if t > s+1 {
+			return nod.x
+		}
+
+		t++
 	}
 }
 
