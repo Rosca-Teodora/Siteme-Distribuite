@@ -15,47 +15,6 @@ import (
 	"sync/atomic"
 )
 
-// func (nod *Nod) transformare(sendCh chan Pachet, recvCh chan Pachet, _wg *sync.WaitGroup, nrCrash int, s int) {
-// 	defer _wg.Done()
-// 	nod.sendId = nod.nodId
-
-// 	// momentan nu opresc crashul nodurilor...
-// 	sansaCrash := rand.intN(100)
-// 	if sansaCrash < nrCrash {
-// 		return // nodul nu mai e functional deci ies din goroutina
-// 	}
-
-// 	for true {
-// 		fmt.Printf("Nodul %d trimite: {%d, %t}\n", nod.nodId, nod.sendId, nod.status)
-// 		sendCh <- Pachet{nod.sendId, nod.status}
-
-// 		if nod.status {
-// 			return
-// 		}
-
-// 		pachetPrimit := <-recvCh
-
-// 		if pachetPrimit.done {
-// 			sendCh <- pachetPrimit
-// 			return
-// 		}
-
-// 		if pachetPrimit.id > nod.nodId {
-// 			nod.sendId = pachetPrimit.id
-// 		} else {
-// 			if pachetPrimit.id == nod.nodId {
-// 				nod.status = true
-// 				nod.sendId = pachetPrimit.id
-// 				fmt.Printf("Nodul %d s-a marcat ca lider!!!!\n", nod.nodId)
-// 			}
-// 			if pachetPrimit.id < nod.nodId {
-// 				nod.sendId = -1
-// 			}
-// 		}
-// 	}
-
-// }
-
 func gambleCrash(s int, sCurent *atomic.Int32) bool {
 	if int(sCurent.Load()) >= s {
 		return false
