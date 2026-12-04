@@ -33,8 +33,8 @@ func (nod *Node) run(nodes []*Node) {
 		switch req.tip {
 		case "R":
 			{
-				fmt.Printf("se citeste: %d\n", nod.x)
-				nod.chOut <- Message{tip: "R"}
+				// fmt.Printf("se citeste: %d\n", nod.x)
+				nod.chOut <- Message{tip: "R", deScris: nod.x}
 			}
 		case "W1": // scriere de la client
 			{
@@ -117,7 +117,7 @@ func main() {
 	for i := 0; i < m; i++ {
 		scanner.Scan()
 		line := strings.Fields(scanner.Text())
-		fmt.Printf("Instructiunea %d:\n", i)
+		//fmt.Printf("Instructiunea %d:\n", i)
 
 		nodId := stringToInt(line[1])
 		var msg Message
@@ -129,21 +129,9 @@ func main() {
 		nodes[nodId].chIn <- msg
 
 		raspuns := <-nodes[nodId].chOut
-		fmt.Print("a primit raspuns: %s\n", raspuns.tip)
+		if raspuns.tip == "R" {
+			fmt.Println(raspuns.deScris)
+		}
+		//fmt.Printf("a primit raspuns: %s\n", raspuns.tip)
 	}
 }
-
-// idee:
-//
-// go node.run() -> asculta pe canalul de intrare si in functie de ID si instructiuni trimite mesaje pe canalele de iesire
-//
-// pt nod principal: canal intrare cu buffer n + 1 (presupun ca se poate servi un singur client o data pt write si tb sa poata primi mesaje cat pentru toate nodurile )
-// pt nod secundar: canal de intrare cu buffer
-//
-//
-// nu sunt inchise niciodata canalele, loop de ascultare infinit ????
-//
-//
-// intre client si nod se face un canal pentru a primi inapoi raspunsul ??
-//
-//
