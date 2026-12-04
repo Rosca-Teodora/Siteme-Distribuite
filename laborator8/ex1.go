@@ -56,6 +56,8 @@ func (nod *Node) run(nodes []*Node) {
 		case "W2": // practic in punctul asta ar trebui sa ajunga oricum doar main-ul dar pun un check oricum
 			{
 				if nod.id == 0 {
+					nod.x = valCurenta
+					acks = 0
 					msg := Message{tip: "W3", deScris: valCurenta, sursaId: req.sursaId}
 					for i := 1; i < len(nodes); i++ {
 						nodes[i].chIn <- msg
